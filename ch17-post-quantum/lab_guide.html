@@ -1,0 +1,20 @@
+<section class="lab" id="lab-ch17-post-quantum">
+<div class="lab-head">
+  <div class="lab-label">Lab 18 · Post-Quantum Proof</div>
+  <div class="lab-title">The signature is quantum-safe. The proof is not.</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The bridge in this chapter uses an ML-DSA-65 lattice signature — genuinely post-quantum. It wraps that signature in a Groth16 ZK proof. Groth16 relies on BN254 elliptic curve pairings. Shor's algorithm breaks BN254. A quantum adversary forges the proof without touching the signature.</p>
+<p>Clone <code>labs/ch17-post-quantum</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch17-post-quantum && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Map the trust chain</h3>
+<p>Open <code>src/PostQuantumBridge.sol</code>. Draw the full trust chain: what does the bridge ultimately rely on to process a message? At which layer does the elliptic curve dependency appear?</p>
+<h3>Exercise 2 — The fix: replace the proof system</h3>
+<p>Read <code>PostQuantumBridgeFixed</code>. The Groth16 verifier is replaced with a STARK verifier. STARKs rely on collision-resistant hash functions — no elliptic curves, no BN254, believed to be quantum-resistant. Now both layers of the trust chain are post-quantum.</p>
+<h3>Exercise 3 — Understand the threat model</h3>
+<p>A quantum computer that can run Shor's algorithm at scale can: (1) break BN254 discrete log, (2) forge Groth16 proofs, (3) forge any message authentication that relies on BN254. It cannot: (4) break ML-DSA-65 (lattice), (5) break SHA-3 or Poseidon at their full security level. The fix moves the bridge's trust into category 4-5.</p>
+
+</div>
+</section>

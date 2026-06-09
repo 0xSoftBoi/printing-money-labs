@@ -1,0 +1,24 @@
+<section class="lab" id="lab-ch14-zk-proof-wrong-statement">
+<div class="lab-head">
+  <div class="lab-label">Lab 15 · ZK Proof Wrong Statement</div>
+  <div class="lab-title">The proof is valid. It proves the wrong thing.</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The theft in this chapter does not require forging a proof. It requires submitting a valid proof for a different game's state to settle the victim's game. The verifier accepts it — the proof is cryptographically sound. The contract just never checked which game the proof was for.</p>
+<p>Clone <code>labs/ch14-zk-proof-wrong-statement</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch14-zk-proof-wrong-statement && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Identify the missing binding</h3>
+<p>Open <code>src/ChessSettlement.sol</code>. The <code>settleGame()</code> function verifies a ZK proof and reads two public inputs. What is <code>publicInputs[0]</code>? What should it be compared against? Write the missing <code>require</code> statement before running the tests.</p>
+<h3>Exercise 2 — Steal a game with a foreign proof</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>The attacker creates their own game, generates a valid proof for their game state, and submits it to settle alice and bob's game. The proof passes verification. The attacker is declared winner. No cryptography was broken.</p>
+<h3>Exercise 3 — Bind the proof to the game</h3>
+<p>Read <code>src/ChessSettlement.sol</code> — <code>ChessSettlementFixed</code>. One added check: <code>if (bytes32(publicInputs[0]) != game.boardCommitment) revert WrongGame();</code></p>
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+<h3>The lesson</h3>
+<p>A ZK proof proves a statement. The contract's job is to verify that the statement is the right one — that it refers to this game, this state, this player. The proof system cannot do that verification for you. The binding must be in the contract.</p>
+
+</div>
+</section>

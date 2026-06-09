@@ -1,0 +1,25 @@
+<section class="lab" id="lab-ch01-memecoin-honeypot">
+<div class="lab-head">
+  <div class="lab-label">Lab 1 · Honeypot Anatomy</div>
+  <div class="lab-title">Find the freeze, prove it fires, build the safe version</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The honeypot in this chapter is not subtle. It's a <code>blacklist</code> mapping and an <code>onlyOwner</code> function. The lab proves it mechanically — then shows what a token with no privileged functions looks like, because the fix isn't patching the blacklist, it's deleting the levers.</p>
+<p>Clone <code>labs/ch01-memecoin-honeypot</code> from the book's repository.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch01-memecoin-honeypot && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Find the levers (read before you run)</h3>
+<p>Open <code>src/DarkPepe.sol</code>. List every function marked <code>onlyOwner</code>. For each one, answer: what can the owner do to a holder who has already bought?</p>
+<h3>Exercise 2 — Watch the freeze execute</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>Three tests: freeze a holder, gate all trading, blacklist both directions. All green — green means the exploit succeeded.</p>
+<h3>Exercise 3 — The fix is subtraction</h3>
+<p>Read <code>src/SafeToken.sol</code>. Compare it to <code>DarkPepe.sol</code>. Count the lines removed, not added. A token nobody can rug has no privileged function to call.</p>
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+<h3>Exercise 4 — Run the invariant</h3>
+<pre class="code"><code>forge test --match-contract HoneypotInvariantTest -vvv</code></pre>
+<p>Invariant: a holder with a positive balance can always transfer. Goes red on DarkPepe — the deployer can blacklist any holder at will.</p>
+
+</div>
+</section>

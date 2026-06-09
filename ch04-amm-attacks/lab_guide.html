@@ -1,0 +1,22 @@
+<section class="lab" id="lab-ch04-amm-attacks">
+<div class="lab-head">
+  <div class="lab-label">Lab 4 · AMM Attack Surface</div>
+  <div class="lab-title">Economic attacks vs contract bugs: tell them apart</div>
+</div>
+<div class="lab-body">
+
+<p class="first">This lab is the companion to the AMM built as a teaching specimen. Three attacks, three different causes: one is an economic vulnerability with no code fix, one is a contract bug Slither would catch, one is a contract bug Slither would miss. The lab teaches you to tell them apart.</p>
+<p>Clone <code>labs/ch04-amm-attacks</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch04-amm-attacks && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Classify before you run</h3>
+<p>Open <code>src/VulnerableAMM.sol</code>. For each function, classify: economic vulnerability (design gap, no code fix), contract bug detectable by static analysis, or contract bug requiring semantic reasoning.</p>
+<h3>Exercise 2 — Run the attacks</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>Sandwich attack, spot price manipulation, and the economic-vs-bug distinction test. Compare your classification from Exercise 1 to what the tests show.</p>
+<h3>Exercise 3 — Verify the invariant</h3>
+<pre class="code"><code>forge test --match-contract InvariantTest -vvv</code></pre>
+<p>The constant product <code>k = reserveA * reserveB</code> should only increase after swaps (fees stay in pool). This catches accounting bugs but not economic attacks — the sandwich preserves <code>k</code> perfectly.</p>
+
+</div>
+</section>

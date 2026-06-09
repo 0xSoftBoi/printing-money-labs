@@ -1,0 +1,69 @@
+<section class="lab" id="lab-ch10">
+<div class="lab-head">
+  <div class="lab-label">Lab 10 · On-Chain Randomness</div>
+  <div class="lab-title">Two bugs in a trenchcoat</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The dice game in this chapter is 48 lines and contains two independent bugs, either of which makes it unplayable as a fair game. The lab proves both mechanically — then fixes both and shows what a minimally honest dice contract looks like before you reach for a VRF.</p>
+
+<p>Clone <code>labs/ch10-fake-dice</code> from the book's repository.</p>
+
+<h3>Setup</h3>
+<pre class="code"><code>cd ch10-fake-dice
+forge install foundry-rs/forge-std
+forge build</code></pre>
+
+<h3>Exercise 1 — Find both bugs (read before you run)</h3>
+
+<p>Open <code>src/DiceGame.sol</code>. Answer before running:</p>
+
+<ol>
+<li><code>blockhash(block.number)</code> is called inside <code>roll()</code>. What does the EVM return for the current block's hash? Why?</li>
+<li>Both branches of the <code>if (guess != result)</code> conditional transfer the same amount. What should the winning branch transfer?</li>
+<li>If bug 1 is fixed but bug 2 remains, can a player profit? If bug 2 is fixed but bug 1 remains, can the house cheat?</li>
+</ol>
+
+<h3>Exercise 2 — Watch the bugs execute</h3>
+
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+
+<p>Three tests proving the contract is rigged:</p>
+
+<table>
+<thead><tr><th>Test</th><th>Bug</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td><code>test_exploit_blockhash_always_zero</code></td><td>Bug 1</td><td>Seed is zero — result is fully predictable before the call</td></tr>
+<tr><td><code>test_exploit_always_loses_half</code></td><td>Bug 2</td><td>Every guess returns exactly 0.5 ETH — correct guesses included</td></tr>
+<tr><td><code>test_exploit_house_always_profits</code></td><td>Both</td><td>House extracts exactly 50% of every bet regardless of outcome</td></tr>
+</tbody>
+</table>
+
+<h3>Exercise 3 — Implement the fix</h3>
+
+<p>Read <code>src/DiceGameFixed.sol</code>. Two changes:</p>
+
+<pre class="code"><code>// FIX 1: previous block's hash — not zero, not current-block predictable
+bytes32 seed = blockhash(block.number - 1);
+
+// FIX 2: actually pay 2x on a win
+if (guess == result) {
+    payable(msg.sender).transfer(msg.value * 2);
+}</code></pre>
+
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+<p>Four regressions: blockhash is not zero, win pays 2x, loss pays zero, invalid guesses revert. Delete either fix and the corresponding test goes red.</p>
+
+<h3>Exercise 4 — Run the invariant fuzzer</h3>
+
+<pre class="code"><code>forge test --match-contract DiceGameInvariantTest -vvv</code></pre>
+
+<p>The invariant: a correct guess must return at least 2x the bet. On the vulnerable contract, correct guesses return 0.5x — the fuzzer breaks the invariant on the first run where a correct guess lands.</p>
+
+<h3>The bigger point</h3>
+
+<p>Even after both fixes, <code>DiceGameFixed</code> is not a fair game — a validator who controls block production can observe the seed before committing a block and choose whether to include the player's transaction. Chapter 12 maps the full on-chain randomness landscape: VRF, commit-reveal, and the cases where each is appropriate. This lab is the starting point: the minimum bar a dice game must clear before you even ask whether the randomness source is good.</p>
+
+</div>
+</section>

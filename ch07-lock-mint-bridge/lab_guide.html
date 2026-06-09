@@ -1,0 +1,91 @@
+<section class="lab" id="lab-ch07">
+<div class="lab-head">
+  <div class="lab-label">Lab 7 · Lock-and-Mint Bridge</div>
+  <div class="lab-title">Break it, then fix it</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The essays in this book end at the analysis. The labs begin there. Every lab ships with a Foundry test suite: vulnerable contracts, exploit reproductions, fixed contracts, and revert-fails regressions that go red if the fix is removed. Run them. The fuzzer finds things reading can't.</p>
+
+<p>This lab is the companion to Chapter 7. Clone <code>labs/ch07-lock-mint-bridge</code> from the book's repository and follow the four exercises below.</p>
+
+<h3>Setup</h3>
+<pre class="code"><code>curl -L https://foundry.paradigm.xyz | bash &amp;&amp; foundryup
+git clone https://github.com/0xSoftBoi/printing-money-labs
+cd printing-money-labs/ch07-lock-mint-bridge
+forge install foundry-rs/forge-std
+forge build</code></pre>
+
+<h3>Exercise 1 — Find the bug (read before you run)</h3>
+
+<p>Open <code>src/SourceVault.sol</code> and <code>src/DestinationMint.sol</code>. Before running anything, answer these three questions in writing:</p>
+
+<ol>
+<li><code>SourceVault.finalize()</code> is missing one check. The error type it should throw is declared in the contract. What should it verify?</li>
+<li><code>DestinationMint.mint()</code> accepts a <code>commitId</code> parameter it never stores or checks. What should happen the second time the same <code>commitId</code> is passed?</li>
+<li><code>SourceVault.refund()</code> can be called after <code>finalize()</code> on the same commit. Why does that break the supply invariant?</li>
+</ol>
+
+<p>Write the answers down. Then move to Exercise 2 and see if you were right.</p>
+
+<h3>Exercise 2 — Watch the exploits execute</h3>
+
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+
+<p>Three tests, all green — green means the bug is confirmed and the exploit succeeded. The output traces show exactly which calls drained the contracts:</p>
+
+<ul>
+<li><strong>Fabricated mint</strong> — 1,000 ETH of wrapped tokens minted against zero collateral.</li>
+<li><strong>Double-spend</strong> — one deposit returns both the wrapped tokens and the original ETH.</li>
+<li><strong>Replay mint</strong> — the same <code>commitId</code> minted twice, doubling wrapped supply.</li>
+</ul>
+
+<p>Compare the traces to your Exercise 1 answers. The real-world analogues are Wormhole ($320M), Poly Network ($611M), and Meter.io ($4M) respectively — all three exploit classes, all in 319 lines of test code.</p>
+
+<h3>Exercise 3 — Implement the fix</h3>
+
+<p>The fixed contracts are in <code>src/SourceVaultFixed.sol</code> and <code>src/DestinationMintFixed.sol</code>. Three changes close all three exploits:</p>
+
+<table>
+<thead><tr><th>Location</th><th>Change</th><th>Exploit it closes</th></tr></thead>
+<tbody>
+<tr><td><code>DestinationMintFixed.mint()</code></td><td>Consume <code>commitId</code> on first call; revert on replay</td><td>Replay mint</td></tr>
+<tr><td><code>SourceVaultFixed.finalize()</code></td><td>Verify <code>commitId</code> was committed; mark finalized</td><td>Fabricated mint</td></tr>
+<tr><td><code>SourceVaultFixed.refund()</code></td><td>Revert if <code>commitId</code> is already finalized</td><td>Double-spend</td></tr>
+</tbody>
+</table>
+
+<p>Read the fixed contracts. Then run the regression suite:</p>
+
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+<p>All three tests should revert exactly where expected. Delete any one of the three fixes and the corresponding regression goes red. That's the signal the test is wired correctly — it proves the fix is load-bearing, not decorative.</p>
+
+<h3>Exercise 4 — Run the invariant fuzzer</h3>
+
+<pre class="code"><code># Vulnerable — goes RED immediately
+forge test --match-contract VulnerableBridgeInvariantTest
+
+# Fixed — stays GREEN through 512 × 100
+forge test --match-contract FixedBridgeInvariantTest</code></pre>
+
+<p>The invariant under test is the one sentence the whole bridge reduces to:</p>
+
+<pre class="code"><code>function invariant_supply_le_collateral() public view {
+    assertLe(
+        dest.totalSupply(),
+        vault.totalLocked(),
+        "BROKEN: wrapped supply exceeds locked collateral"
+    );
+}</code></pre>
+
+<p>On the vulnerable contracts, the fuzzer finds a one-call counterexample in under a second — the relayer calls <code>mint(arbitraryId, attacker, 1e30)</code> and the invariant fails immediately. On the fixed contracts it runs to completion. The difference between those two outcomes is six lines of code across two contracts.</p>
+
+<h3>What the fix pattern is</h3>
+
+<p>All three exploits have the same root cause: no on-chain binding between source-lock state and destination-mint state. The relayer's word was trusted as proof. The fix binds the two sides through the <code>commitId</code> using commit-reveal-consume: one lock creates the commit, one mint consumes it at the destination, one finalize closes it at the source. The invariant holds because the commitId can only travel in one direction through the state machine.</p>
+
+<p>The audit findings on the security page at <code>0xsoftboi.github.io/security</code> map these three exercises directly to the formal severity ratings, SWC/CWE classifications, and the Foundry invariant that proved each one. Read them alongside the exercise output.</p>
+
+</div>
+</section>

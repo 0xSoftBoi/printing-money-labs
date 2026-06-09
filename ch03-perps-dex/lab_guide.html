@@ -1,0 +1,22 @@
+<section class="lab" id="lab-ch03-perps-dex">
+<div class="lab-head">
+  <div class="lab-label">Lab 3 · Perps DEX Accounting</div>
+  <div class="lab-title">Funding never collected, bad debt absorbed silently</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The perps DEX has two accounting gaps: funding is emitted as an event but never deducted from positions, and the liquidation threshold allows positions to go fully negative before triggering. Both drain the protocol silently.</p>
+<p>Clone <code>labs/ch03-perps-dex</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch03-perps-dex && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Find the funding bug</h3>
+<p>Open <code>src/PerpsDEX.sol</code>. Read <code>settleFunding()</code>. What does it emit? What does it fail to do? Who pays for the funding that isn't collected?</p>
+<h3>Exercise 2 — Watch the bugs</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>Three tests: funding settles but protocol collateral is unchanged, bad debt accumulates after a crash, winner payout reduces protocol collateral toward insolvency.</p>
+<h3>Exercise 3 — The fix requires two changes</h3>
+<p>Funding must actually deduct from long position collateral and credit short positions. Liquidation must trigger before collateral is fully wiped, at a configurable threshold (e.g., 80% of collateral). Implement both in a fork of <code>PerpsDEX</code> and verify with the regression tests.</p>
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+</div>
+</section>

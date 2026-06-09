@@ -1,0 +1,72 @@
+<section class="lab" id="lab-ch06">
+<div class="lab-head">
+  <div class="lab-label">Lab 6 · Event Delivery Non-Idempotency</div>
+  <div class="lab-title">One mapping. Two lines. The bridge stops paying twice.</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The fix for the bridge in this chapter is the smallest in the book: one mapping added to state, two lines added to a function. The lab's job is to make the cost of those missing lines concrete — to watch a relayer restart drain a bridge in a test, then add the lines and watch the replay revert.</p>
+
+<p>Clone <code>labs/ch06-bridge-paid-twice</code> from the book's repository.</p>
+
+<h3>Setup</h3>
+<pre class="code"><code>cd ch06-bridge-paid-twice
+forge install foundry-rs/forge-std
+forge build</code></pre>
+
+<h3>Exercise 1 — Find the bug (read before you run)</h3>
+
+<p>Open <code>src/TokenBridge.sol</code>. The error type <code>AlreadyReleased</code> is declared but never thrown. Before running anything, answer:</p>
+
+<ol>
+<li>What single mapping would make <code>release()</code> idempotent — able to be called any number of times for the same <code>depositId</code> without changing the outcome after the first call?</li>
+<li>Where exactly should <code>AlreadyReleased</code> be thrown, and what should be set immediately after?</li>
+<li>Should you mark the <code>depositId</code> as released before or after <code>token.transfer()</code>? Why does the order matter?</li>
+</ol>
+
+<h3>Exercise 2 — Watch the exploits execute</h3>
+
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+
+<p>Three scenarios, all green — three ways event redelivery drains the bridge:</p>
+
+<table>
+<thead><tr><th>Test</th><th>Trigger</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td><code>test_exploit_relayer_restart</code></td><td>Relayer restarts, replays log</td><td>Alice receives 200 tokens from a 100-token deposit</td></tr>
+<tr><td><code>test_exploit_reorg_double_pay</code></td><td>Source chain reorgs</td><td>Bob receives 1,000 tokens from a 500-token deposit</td></tr>
+<tr><td><code>test_exploit_depositId_reuse</code></td><td>Weak hash, same id twice</td><td>Attacker drains 100 tokens using Alice's depositId</td></tr>
+</tbody>
+</table>
+
+<p>Meter.io ($4.4M, February 2022) and pNetwork ($12.7M, September 2021) are both in this column of the BRIDGE-bench taxonomy. Both exploits would have been closed by the two lines this contract is missing.</p>
+
+<h3>Exercise 3 — Implement the fix</h3>
+
+<p>Read <code>src/TokenBridgeFixed.sol</code>. The entire fix:</p>
+
+<pre class="code"><code>// State variable
+mapping(bytes32 => bool) public released;
+
+// Inside release(), before token.transfer()
+if (released[depositId]) revert AlreadyReleased();
+released[depositId] = true;</code></pre>
+
+<p>The mark-before-transfer order is not optional. If <code>token.transfer()</code> triggers a callback into the bridge before <code>released[depositId]</code> is set, the check on the reentrant call passes and the tokens are released again. Check-effects-interactions: state first, external call second.</p>
+
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+<p>All four regressions should pass. Delete either fix line and the corresponding test goes red.</p>
+
+<h3>Exercise 4 — Run the invariant fuzzer</h3>
+
+<pre class="code"><code>forge test --match-contract VulnerableBridgeInvariantTest -vvv</code></pre>
+
+<p>The invariant: the bridge's token balance must equal initial funding minus legitimate (first-time) releases. The fuzzer's <code>replayRelease()</code> action re-sends a used <code>depositId</code>. On the vulnerable contract it drains extra tokens immediately. The counterexample the fuzzer finds is always one <code>replayRelease()</code> call — the simplest possible exploit path.</p>
+
+<h3>What the fix pattern is</h3>
+
+<p>A bridge's <code>release()</code> function is a message consumer. Message consumers must be idempotent. The pattern — consume an idempotency key on first call, reject on subsequent calls — is the same one used in payment APIs, event-driven systems, and distributed databases. The bridge is a message queue with money in it. The queue must process each message exactly once regardless of how many times the network delivers it.</p>
+
+</div>
+</section>

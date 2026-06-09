@@ -1,0 +1,13 @@
+[profile.default]
+src     = "src"
+out     = "out"
+libs    = ["lib"]
+solc    = "0.8.20"
+
+[profile.default.fuzz]
+runs  = 512
+depth = 100
+
+[profile.default.invariant]
+runs  = 512
+depth = 100

@@ -1,0 +1,24 @@
+<section class="lab" id="lab-ch21-greedy-active-learning">
+<div class="lab-head">
+  <div class="lab-label">Lab 21 · Greedy Active Learning</div>
+  <div class="lab-title">The uncertainty-aware strategy you expected to win basically tied the greedy one</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The lab reproduces the chapter's central finding: on a pretrained CHGNet potential, greedy acquisition ties UCB at 95% top-100 recall on a 20% labeling budget. The tie holds because the prior is good, not because UCB is weak. On a weak surrogate, UCB wins by a significant margin.</p>
+<p>Clone <code>labs/ch21-greedy-active-learning</code>. Requires Python 3.10+ and scikit-learn.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch21-greedy-active-learning
+pip install numpy scikit-learn matplotlib
+python lab.py</code></pre>
+<h3>Exercise 1 — Pretrained prior: greedy ties UCB</h3>
+<p>Run <code>exercise1_greedy_vs_ucb_pretrained()</code>. The final recall@100 for both strategies should be within 5% of each other. This is the main finding.</p>
+<h3>Exercise 2 — Weak surrogate: UCB wins</h3>
+<p>Run <code>exercise2_greedy_vs_ucb_weak()</code>. With no pretrained prior, UCB's explicit uncertainty modeling provides exploration that greedy lacks. The gap should be 10-25%.</p>
+<h3>Exercise 3 — Freeze the surrogate weights</h3>
+<p>Run <code>exercise3_frozen_surrogate()</code>. Fine-tuning the pretrained model on a small active set causes catastrophic forgetting — the model loses the broad prior it had before. Frozen weights perform as well or better. This is the "boring move is right" finding.</p>
+<h3>Exercise 4 — Why the tie is a signal</h3>
+<p>Read <code>exercise4_diagnosis()</code>. The tie is not about greedy being good — it's about the prior being informative enough that both strategies find the same candidates. When you have a strong foundation model, acquisition strategy optimization is second-order.</p>
+
+</div>
+</section>

@@ -1,0 +1,24 @@
+<section class="lab" id="lab-ch23-model-reads-not">
+<div class="lab-head">
+  <div class="lab-label">Lab 23 · The Model Reads Not</div>
+  <div class="lab-title">Attending to negation is not using negation</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The lab replicates the mechanistic interpretability finding: GPT-2 small attends to the word "not" — attention weights are measurably higher on the negation token — but the attention signal cannot change the model's predicted next token. The model reads it; it cannot use it.</p>
+<p>Clone <code>labs/ch23-model-reads-not</code>. Requires TransformerLens.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch23-model-reads-not
+pip install transformer_lens torch numpy matplotlib
+python lab.py</code></pre>
+<h3>Exercise 1 — Logit difference</h3>
+<p>Compare <code>P("France")</code> after "Paris is the capital of" vs "Paris is not the capital of". If the model uses "not", the logit should drop significantly. Measure the actual drop.</p>
+<h3>Exercise 2 — Attention to "not"</h3>
+<p>Which layers and heads attend most heavily to the "not" token from the final token position? The finding is that multiple heads attend — the signal is present.</p>
+<h3>Exercise 3 — Activation patching</h3>
+<p>Patch the "not" token's residual stream activation from the negated prompt into the plain prompt's forward pass. If the signal can propagate, the logit should drop. Measure the Δ logit per layer.</p>
+<h3>Exercise 4 — The diagnosis</h3>
+<p>Synthesize: what does it mean that attention to "not" is high but patching its activation barely moves the output? The model has a feature for negation. It does not have a circuit that routes that feature into compositional negation binding. This is the same representational gap structure as every bridge exploit in Part I — the component exists, the binding does not.</p>
+
+</div>
+</section>

@@ -1,0 +1,22 @@
+<section class="lab" id="lab-ch02-index-fund">
+<div class="lab-head">
+  <div class="lab-label">Lab 2 · Insolvent by Construction</div>
+  <div class="lab-title">No exploit needed — the fund cannot pay from day one</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The index fund in this chapter requires no attacker. It is insolvent from the moment it deploys. The lab quantifies the gap: total promised payouts exceed assets on block one, and the owner can manufacture any gap they choose.</p>
+<p>Clone <code>labs/ch02-index-fund</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch02-index-fund && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Find the accounting gap</h3>
+<p>Open <code>src/IndexFund.sol</code>. Trace through <code>withdraw()</code> for a single depositor. What does <code>_computeGain()</code> return? Where does that ETH come from?</p>
+<h3>Exercise 2 — Prove insolvency on block one</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>Three tests: insolvency before any attack, owner-inflated gains, no basket assets held.</p>
+<h3>Exercise 3 — The fix: only pay what you have</h3>
+<p><code>RealIndexFund.withdraw()</code> returns exactly the deposited amount. No gains, no fiction, no insolvency. The <code>solvencyCheck()</code> function is always true.</p>
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+</div>
+</section>

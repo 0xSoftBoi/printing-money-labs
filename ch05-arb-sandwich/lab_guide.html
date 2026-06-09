@@ -1,0 +1,22 @@
+<section class="lab" id="lab-ch05-arb-sandwich">
+<div class="lab-head">
+  <div class="lab-label">Lab 5 · Arb Bot Sandwich</div>
+  <div class="lab-title">Gets auth right, leaves profit protection open</div>
+</div>
+<div class="lab-body">
+
+<p class="first">The arb bot in this chapter is a study in partial security. It correctly checks that the Aave callback is from the pool. It declares a <code>minProfit</code> parameter. It never enforces the minimum. A sandwiched arb proceeds even if it's unprofitable.</p>
+<p>Clone <code>labs/ch05-arb-sandwich</code>.</p>
+<h3>Setup</h3>
+<pre class="code"><code>cd ch05-arb-sandwich && forge install foundry-rs/forge-std && forge build</code></pre>
+<h3>Exercise 1 — Find the missing check</h3>
+<p>Open <code>src/ArbBot.sol</code>. Search for every use of the <code>minProfit</code> parameter. Where is it read? Where should it be enforced? Write the one-line fix before running the tests.</p>
+<h3>Exercise 2 — Sandwiched arb executes at loss</h3>
+<pre class="code"><code>forge test --match-contract ExploitReproductionTest -vvv</code></pre>
+<p>The callback auth test passes — the auth check is correct. The sandwiched arb test shows the bot executes despite <code>minProfit</code> being declared.</p>
+<h3>Exercise 3 — Enforce the minimum</h3>
+<p>Read <code>src/ArbBotFixed.sol</code>. One added line: <code>if (returned &lt; repayAmount + p.minProfit) revert ProfitTooLow();</code>. Run the regression to confirm it reverts under sandwich conditions.</p>
+<pre class="code"><code>forge test --match-contract RegressionTest -vvv</code></pre>
+
+</div>
+</section>
